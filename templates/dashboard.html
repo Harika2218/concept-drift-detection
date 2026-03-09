@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Concept Drift Detection Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card h3 {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .stat-card .number {
+            font-size: 3em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-card.critical .number {
+            color: #e74c3c;
+        }
+
+        .stat-card.warning .number {
+            color: #f39c12;
+        }
+
+        .stat-card.success .number {
+            color: #27ae60;
+        }
+
+        .content-section {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .section-header h2 {
+            color: #333;
+            font-size: 1.8em;
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background 0.3s ease;
+        }
+
+        .btn:hover {
+            background: #5568d3;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .students-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .students-table th {
+            background: #f8f9fa;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        .students-table td {
+            padding: 15px;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .students-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .badge-critical {
+            background: #fee;
+            color: #e74c3c;
+        }
+
+        .badge-high {
+            background: #fef5e7;
+            color: #f39c12;
+        }
+
+        .badge-medium {
+            background: #fff3cd;
+            color: #f39c12;
+        }
+
+        .badge-low {
+            background: #d4edda;
+            color: #27ae60;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #27ae60, #f39c12, #e74c3c);
+            transition: width 0.3s ease;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .alert-list {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .alert-item {
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+
+        .alert-item.critical {
+            border-left-color: #e74c3c;
+        }
+
+        .alert-item.high {
+            border-left-color: #f39c12;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🎓 Concept Drift Detection System</h1>
+            <p>AI-Powered Student Learning Behavior Analysis</p>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>Total Students</h3>
+                <div class="number" id="total-students">-</div>
+            </div>
+            <div class="stat-card critical">
+                <h3>Critical</h3>
+                <div class="number" id="critical-students">-</div>
+            </div>
+            <div class="stat-card warning">
+                <h3>High Risk</h3>
+                <div class="number" id="high-risk-students">-</div>
+            </div>
+            <div class="stat-card success">
+                <h3>Stable</h3>
+                <div class="number" id="stable-students">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>Unreviewed Alerts</h3>
+                <div class="number" id="unreviewed-alerts">-</div>
+            </div>
+        </div>
+
+        <!-- Analysis Button -->
+        <div class="content-section">
+            <div class="section-header">
+                <h2>🔍 Drift Analysis</h2>
+                <button class="btn" onclick="runAnalysis()">
+                    Run New Analysis
+                </button>
+            </div>
+            <p style="color: #666;">Click the button above to analyze all students and detect concept drift.</p>
+        </div>
+
+        <!-- Students Table -->
+        <div class="content-section">
+            <div class="section-header">
+                <h2>👥 Student Status</h2>
+            </div>
+            <div id="students-container">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Loading student data...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Alerts -->
+        <div class="content-section">
+            <div class="section-header">
+                <h2>🔔 Recent Alerts</h2>
+            </div>
+            <div id="alerts-container">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Loading alerts...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Load dashboard data
+        function loadDashboard() {
+            loadStats();
+            loadStudents();
+            loadAlerts();
+        }
+
+        // Load statistics
+        function loadStats() {
+            fetch('/api/dashboard-stats')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('total-students').textContent = data.total_students;
+                    document.getElementById('critical-students').textContent = data.critical_students;
+                    document.getElementById('high-risk-students').textContent = data.high_risk_students;
+                    document.getElementById('stable-students').textContent = data.stable_students;
+                    document.getElementById('unreviewed-alerts').textContent = data.students_with_alerts;
+                });
+        }
+
+        // Load students table
+        function loadStudents() {
+            fetch('/api/students')
+                .then(response => response.json())
+                .then(students => {
+                    const container = document.getElementById('students-container');
+                    
+                    if (students.length === 0) {
+                        container.innerHTML = `
+                            <div class="empty-state">
+                                <div class="empty-state-icon">📊</div>
+                                <p>No student data available. Run analysis first.</p>
+                            </div>
+                        `;
+                        return;
+                    }
+
+                    let html = `
+                        <table class="students-table">
+                            <thead>
+                                <tr>
+                                    <th>Student ID</th>
+                                    <th>Accuracy</th>
+                                    <th>Drift Score</th>
+                                    <th>Severity</th>
+                                    <th>Status</th>
+                                    <th>Last Analysis</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    `;
+
+                    students.forEach(student => {
+                        const severityClass = student.current_severity.toLowerCase();
+                        const accuracy = (student.overall_accuracy * 100).toFixed(1);
+                        const driftScore = student.current_drift_score.toFixed(0);
+                        
+                        html += `
+                            <tr>
+                                <td><strong>${student.student_id}</strong></td>
+                                <td>${accuracy}%</td>
+                                <td>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" style="width: ${driftScore}%"></div>
+                                    </div>
+                                    ${driftScore}/100
+                                </td>
+                                <td><span class="badge badge-${severityClass}">${student.current_severity}</span></td>
+                                <td>${student.requires_intervention ? '⚠️ Needs Intervention' : '✅ Normal'}</td>
+                                <td>${new Date(student.last_analysis_date).toLocaleString()}</td>
+                            </tr>
+                        `;
+                    });
+
+                    html += `
+                            </tbody>
+                        </table>
+                    `;
+
+                    container.innerHTML = html;
+                });
+        }
+
+        // Load alerts
+        function loadAlerts() {
+            fetch('/api/alerts?unreviewed=true')
+                .then(response => response.json())
+                .then(alerts => {
+                    const container = document.getElementById('alerts-container');
+                    
+                    if (alerts.length === 0) {
+                        container.innerHTML = `
+                            <div class="empty-state">
+                                <div class="empty-state-icon">✅</div>
+                                <p>No unreviewed alerts. All students are doing well!</p>
+                            </div>
+                        `;
+                        return;
+                    }
+
+                    let html = '<div class="alert-list">';
+
+                    alerts.forEach(alert => {
+                        const severityClass = alert.severity.toLowerCase();
+                        const alertsArray = JSON.parse(alert.alerts);
+                        
+                        html += `
+                            <div class="alert-item ${severityClass}">
+                                <h3>🚨 ${alert.student_id} - ${alert.severity}</h3>
+                                <p><strong>Drift Score:</strong> ${alert.drift_score.toFixed(0)}/100</p>
+                                <p><strong>Time:</strong> ${new Date(alert.timestamp).toLocaleString()}</p>
+                                <ul>
+                                    ${alertsArray.map(a => `<li>${a}</li>`).join('')}
+                                </ul>
+                            </div>
+                        `;
+                    });
+
+                    html += '</div>';
+                    container.innerHTML = html;
+                });
+        }
+
+        // Run analysis
+        function runAnalysis() {
+            if (!confirm('This will analyze all students. Continue?')) return;
+
+            const btn = event.target;
+            btn.disabled = true;
+            btn.textContent = 'Analyzing...';
+
+            fetch('/api/analyze', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    alert(data.message);
+                    loadDashboard();
+                })
+                .catch(error => {
+                    alert('Error running analysis: ' + error);
+                })
+                .finally(() => {
+                    btn.disabled = false;
+                    btn.textContent = 'Run New Analysis';
+                });
+        }
+
+        // Load dashboard on page load
+        loadDashboard();
+
+        // Auto-refresh every 30 seconds
+        setInterval(loadDashboard, 30000);
+    </script>
+</body>
+</html>
